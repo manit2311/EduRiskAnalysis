@@ -9,3 +9,12 @@ st.markdown(
     f"<style>{css}</style>",
     unsafe_allow_html=True
 )
+
+#Pass or fail
+    st.subheader("HIGH or LOW >.<")
+    st.write("This helps you to predict your unknown score.")
+
+    with st.form("risk_checker"):
+            input_score = st.number_input("Score")
+            input_attendance = st.number_input("Attendance Score")
+            submitted = st.form_submit_button("Ughhhhhhhhhh")
