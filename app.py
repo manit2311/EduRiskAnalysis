@@ -117,6 +117,20 @@ elif selected_page == "Dashboard":
         "not label or punish them."
     )
 
+    # Risk Level Count
+    with chart_col2:
+        st.write("Risk Level Count")
+
+        if len(student_df) > 0:
+            risk_count = student_df["Risk Level"].value_counts()
+
+            st.bar_chart(
+            risk_count,
+            color="#C8A2C8"
+        )
+        else:
+            st.warning("No data available for risk chart.")
+
 # Student data page
 elif selected_page == "Student Data":
     st.title("Student Data")
