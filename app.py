@@ -2,6 +2,15 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
+# Load CSS
+with open("style.css", "r", encoding="utf-8") as f:
+    css = f.read()
+
+st.markdown(
+    f"<style>{css}</style>",
+    unsafe_allow_html=True
+)
+
 st.set_page_config(
     page_title="EduRisk Analytics - Lab 05",
     page_icon="🎓",
