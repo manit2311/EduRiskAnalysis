@@ -1,4 +1,4 @@
-# Lab 01: First Streamlit App
+# Lab 06: First Streamlit App
 
 ## Project Theme
 
@@ -27,6 +27,6 @@ streamlit run app.py
 
 ## Student Information
 
-Name:
-Student ID:
-Class:
+Name: Vonchhay Somanit
+Student ID: 000070301
+Class: M2
