@@ -1,11 +1,43 @@
 from fastapi import FastAPI
+from pydantic import BaseModel, Field
 
 app=FastAPI(
     title= "Edurisk Analytics API",
     description= "A beginner FastAPI backend for Edurisk Analytics.",
     version= "1.0.0",
+    
 )
+  
+# class RiskCheckRequest(BaseModel):  
+class RiskCheckRequest(BaseModel):
+    student_name: str = Field(
+        min_length=1,
+        description="Student full name"
+    )
+    course: str = Field(
+        min_length=1,
+        description="Course name"
+    )
+    score: int = Field(
+        ge=0,
+        le=100,
+        description="Student score from 0 to 100"
+    )
+    attendance: int = Field(
+        ge=0,
+        le=100,
+        description="Attendance percentage from 0 to 100"
+    )
+    study_hours: int = Field(
+        ge=0,
+        description="Weekly study hours"
+    )
+    notes: str | None = Field(
+        default=None,
+        description="Optional note about the student"
+    )
 
+#student data to simulate a database
 students = [
     {
         "student_id": "S001",
@@ -54,12 +86,23 @@ students = [
     }
 ]
 
+# get endpoint
+
 @app.get("/")
 def home():
     return {
         "message": "EduRisk Analytics API is running",
-        "version": "Lab 08",
-        "status": "success"
+        "version": "Lab 09",
+        "status": "success",
+        "available_endpoints": [
+            "/students",
+            "/summary",
+            "/students/{student_id}",
+            "/courses/{course_name}",
+            "/filter-students",
+            "/risk-check",
+            "/docs"
+        ]
     }
 
 @app.get("/students")
@@ -158,4 +201,35 @@ def home():
             "/filter-students",
             "/docs"
         ]
+    }
+    
+#post endpoint 
+
+#risk_check endpoint to analyze the risk level of a student based on their score, attendance, and study hours
+@app.post("/risk-check")
+def risk_check(data: RiskCheckRequest):
+    if data.score < 60 or data.attendance < 70:
+        risk_level = "High Risk"
+        message = "Student needs urgent academic support."
+        recommendation = "Schedule advising and review attendance."
+    elif data.score < 75 or data.attendance < 80:
+        risk_level = "Medium Risk"
+        message = "Student may need additional monitoring."
+        recommendation = "Encourage study planning and follow-up."
+    else:
+        risk_level = "Low Risk"
+        message = "Student appears on track."
+        recommendation = "Continue regular monitoring."
+
+    return {
+        "status": "success",
+        "student_name": data.student_name,
+        "course": data.course,
+        "score": data.score,
+        "attendance": data.attendance,
+        "study_hours": data.study_hours,
+        "risk_level": risk_level,
+        "message": message,
+        "recommendation": recommendation,
+        "notes": data.notes
     }
