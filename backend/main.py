@@ -1,5 +1,10 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from pydantic import BaseModel, Field
+from sqlalchemy import create_engine
+from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import Session
 
 app=FastAPI(
     title= "Edurisk Analytics API",
@@ -7,7 +12,112 @@ app=FastAPI(
     version= "1.0.0",
     
 )
-  
+
+DATABASE_URL = "sqlite:///./edurisk.db"
+
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False}
+)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+Base = declarative_base()
+
+
+class StudentDB(Base):
+    __tablename__ = "students"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(String, unique=True, index=True)
+    student_name = Column(String)
+    course = Column(String)
+    score = Column(Integer)
+    attendance = Column(Integer)
+    study_hours = Column(Integer)
+    risk_level = Column(String)
+
+
+Base.metadata.create_all(bind=engine)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+class StudentCreate(BaseModel):
+    student_id: str = Field(min_length=1)
+    student_name: str = Field(min_length=1)
+    course: str = Field(min_length=1)
+    score: int = Field(ge=0, le=100)
+    attendance: int = Field(ge=0, le=100)
+    study_hours: int = Field(ge=0)
+    risk_level: str = Field(min_length=1)
+
+
+@app.get("/db/students")
+def get_db_students(db: Session = Depends(get_db)):
+    students = db.query(StudentDB).all()
+    return {
+        "status": "success",
+        "count": len(students),
+        "students": students
+    }
+
+
+@app.get("/db/students/{student_id}")
+def get_db_student(student_id: str, db: Session = Depends(get_db)):
+    student = db.query(StudentDB).filter(
+        StudentDB.student_id == student_id
+    ).first()
+
+    if student is None:
+        return {
+            "status": "error",
+            "message": "Student not found"
+        }
+
+    return {
+        "status": "success",
+        "student": student
+    }
+
+
+@app.post("/db/students")
+def create_db_student(
+    data: StudentCreate,
+    db: Session = Depends(get_db)
+):
+    existing_student = db.query(StudentDB).filter(
+        StudentDB.student_id == data.student_id
+    ).first()
+
+    if existing_student:
+        return {
+            "status": "error",
+            "message": "Student ID already exists"
+        }
+
+    new_student = StudentDB(**data.model_dump())
+    db.add(new_student)
+    db.commit()
+    db.refresh(new_student)
+
+    return {
+        "status": "success",
+        "message": "Student created successfully",
+        "student": new_student
+    }
+    
+    
 # class RiskCheckRequest(BaseModel):  
 class RiskCheckRequest(BaseModel):
     student_name: str = Field(
@@ -86,7 +196,6 @@ students = [
     }
 ]
 
-# get endpoint
 
 @app.get("/")
 def home():
@@ -233,3 +342,4 @@ def risk_check(data: RiskCheckRequest):
         "recommendation": recommendation,
         "notes": data.notes
     }
+    
